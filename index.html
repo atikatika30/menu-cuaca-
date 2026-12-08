@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu Cuaca · Kopi Puncak Rindu</title>
+<style>
+  :root { --kopi:#4a2f23; --krem:#f7f0e6; --kartu:#fffdf9; --aksen:#b8622d; --teks:#2e211b; --pudar:#6f5f55; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--krem); color:var(--teks); line-height:1.5; }
+  header { background:var(--kopi); color:#fff; text-align:center; padding:28px 16px; }
+  header h1 { font-family:Georgia,serif; font-size:1.8rem; }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  h2 { font-family:Georgia,serif; font-size:1.25rem; margin:24px 0 12px; }
+  .panel, .kartu { background:var(--kartu); border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(74,47,35,.1); }
+  select, button { font:inherit; border:1px solid var(--kopi); border-radius:999px; padding:8px 14px; background:#fff; color:var(--kopi); cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--kopi); color:#fff; }
+  .baris { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+  #status { font-size:1.15rem; font-weight:600; margin-top:12px; }
+  #alasan, .kecil { color:var(--pudar); font-size:.9rem; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+  .kartu .ikon { font-size:2.2rem; }
+  .kartu h3 { font-size:1.05rem; }
+  .harga { color:var(--aksen); font-weight:700; margin-top:8px; }
+  ul { list-style:none; }
+  li { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px dashed #d9ccbd; }
+  footer { text-align:center; padding:24px 16px; }
+  footer a { color:inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>☕ Kopi Puncak Rindu</h1>
+  <p>Menu yang pas dengan cuaca hari ini</p>
+</header>
+
+<main>
+  <section class="panel">
+    <label for="outlet">Outlet:</label>
+    <select id="outlet">
+      <option value="bantul">KPR Bantul</option>
+      <option value="kebumen">KPR Kebumen</option>
+    </select>
+    <p id="status" aria-live="polite">Mengambil data cuaca…</p>
+    <p id="alasan"></p>
+    <div class="baris" role="group" aria-label="Pilih cuaca">
+      <button data-mode="otomatis">📍 Otomatis</button>
+      <button data-mode="panas">☀️ Panas</button>
+      <button data-mode="sejuk">⛅ Sejuk</button>
+      <button data-mode="hujan">🌧️ Hujan</button>
+    </div>
+  </section>
+
+  <h2>3 Rekomendasi untukmu</h2>
+  <section class="grid" id="rekomendasi"></section>
+
+  <h2>Semua Menu</h2>
+  <section class="panel"><ul id="semua"></ul></section>
+</main>
+
+<footer class="kecil">
+  Menu dan harga masih contoh (dummy).<br>
+  Data cuaca: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>
+</footer>
+
+<script>
+// ====== DATA MENU (DUMMY) — ganti dengan menu asli di sini ======
+const MENU = [
+  { id:"es-kopi-susu", ikon:"🧋", nama:"Es Kopi Susu Rindu",   harga:18000, ket:"Espresso, susu segar, gula aren, es." },
+  { id:"es-lemon-tea", ikon:"🍋", nama:"Es Lemon Tea Puncak",  harga:15000, ket:"Teh dingin dengan perasan lemon." },
+  { id:"es-kelapa",    ikon:"🥥", nama:"Es Kelapa Kopi",       harga:22000, ket:"Air kelapa muda dan shot espresso." },
+  { id:"pisang-eskrim",ikon:"🍨", nama:"Pisang Bakar Es Krim", harga:20000, ket:"Pisang bakar hangat, es krim vanila." },
+  { id:"kopi-tubruk",  ikon:"☕", nama:"Kopi Tubruk Nusantara",harga:12000, ket:"Kopi hitam seduh klasik." },
+  { id:"cappuccino",   ikon:"☕", nama:"Cappuccino",           harga:22000, ket:"Espresso dengan busa susu lembut." },
+  { id:"matcha",       ikon:"🍵", nama:"Matcha Latte Hangat",  harga:23000, ket:"Matcha dan susu hangat." },
+  { id:"roti-bakar",   ikon:"🍞", nama:"Roti Bakar Cokelat Keju", harga:18000, ket:"Renyah di luar, lumer di dalam." },
+  { id:"wedang-jahe",  ikon:"🫚", nama:"Wedang Jahe Rempah",   harga:14000, ket:"Jahe, serai, dan gula batu." },
+  { id:"kopi-jahe",    ikon:"☕", nama:"Kopi Susu Jahe",       harga:20000, ket:"Kopi susu hangat dengan jahe." },
+  { id:"mie-rebus",    ikon:"🍜", nama:"Mie Rebus Rindu",      harga:20000, ket:"Kuah gurih, telur, dan sayur." },
+  { id:"mendoan",      ikon:"🍘", nama:"Tempe Mendoan",        harga:15000, ket:"Disajikan hangat dengan sambal kecap." }
+];
+
+// 3 rekomendasi untuk tiap jenis cuaca (isi dengan id menu)
+const CUACA = {
+  panas: { label:"Panas", ikon:"☀️", alasan:"Saatnya yang dingin dan menyegarkan.", menu:["es-kopi-susu","es-kelapa","pisang-eskrim"] },
+  sejuk: { label:"Sejuk", ikon:"⛅", alasan:"Enak untuk ngopi santai sambil ngobrol.", menu:["cappuccino","kopi-tubruk","roti-bakar"] },
+  hujan: { label:"Hujan", ikon:"🌧️", alasan:"Hangatkan badan sambil menunggu reda.", menu:["wedang-jahe","mie-rebus","mendoan"] }
+};
+
+// Koordinat PERKIRAAN (pusat kota/kabupaten) — ganti dengan titik outlet dari Google Maps
+const OUTLET = {
+  bantul:  { lat:-7.888, lon:110.329 },
+  kebumen: { lat:-7.671, lon:109.652 }
+};
+
+const BATAS_PANAS = 28; // °C ke atas dianggap panas
+
+const $ = id => document.getElementById(id);
+const rupiah = n => "Rp" + n.toLocaleString("id-ID");
+let mode = "otomatis";
+let permintaan = 0; // supaya hasil lama tidak menimpa pilihan baru
+
+function jenisCuaca(suhu, hujanMm, kode) {
+  // Kode WMO: 51-67 gerimis/hujan, 80-82 hujan lokal, 95-99 badai petir
+  const hujan = hujanMm > 0 || (kode >= 51 && kode <= 67) || (kode >= 80 && kode <= 82) || kode >= 95;
+  if (hujan) return "hujan";
+  return suhu >= BATAS_PANAS ? "panas" : "sejuk";
+}
+
+function tampilkanRekomendasi(jenis) {
+  $("rekomendasi").innerHTML = CUACA[jenis].menu.map(id => {
+    const m = MENU.find(x => x.id === id);
+    return `<article class="kartu"><div class="ikon">${m.ikon}</div><h3>${m.nama}</h3>
+      <p class="kecil">${m.ket}</p><p class="harga">${rupiah(m.harga)}</p></article>`;
+  }).join("");
+  $("alasan").textContent = CUACA[jenis].alasan;
+}
+
+async function perbarui() {
+  const nomor = ++permintaan;
+  document.querySelectorAll("[data-mode]").forEach(b =>
+    b.setAttribute("aria-pressed", b.dataset.mode === mode));
+
+  if (mode !== "otomatis") {
+    $("status").textContent = `${CUACA[mode].ikon} Pilihan manual: ${CUACA[mode].label}`;
+    tampilkanRekomendasi(mode);
+    return;
+  }
+
+  $("status").textContent = "Mengambil data cuaca…";
+  $("alasan").textContent = "";
+  $("rekomendasi").innerHTML = "";
+  const { lat, lon } = OUTLET[$("outlet").value];
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code&timezone=Asia%2FJakarta`;
+
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(res.status);
+    const c = (await res.json()).current;
+    if (nomor !== permintaan) return;
+    const jenis = jenisCuaca(c.temperature_2m, c.precipitation, c.weather_code);
+    $("status").textContent = `${CUACA[jenis].ikon} ${CUACA[jenis].label}, ${Math.round(c.temperature_2m)}°C`;
+    tampilkanRekomendasi(jenis);
+  } catch (e) {
+    if (nomor !== permintaan) return;
+    tampilkanRekomendasi("sejuk");
+    $("status").textContent = "⚠️ Cuaca tidak bisa diambil";
+    $("alasan").textContent = "Sementara menampilkan menu cuaca sejuk. Pilih cuaca lewat tombol di bawah.";
+  }
+}
+
+$("semua").innerHTML = MENU.map(m => `<li><span>${m.ikon} ${m.nama}</span><strong>${rupiah(m.harga)}</strong></li>`).join("");
+document.querySelectorAll("[data-mode]").forEach(b =>
+  b.addEventListener("click", () => { mode = b.dataset.mode; perbarui(); }));
+$("outlet").addEventListener("change", () => { mode = "otomatis"; perbarui(); });
+perbarui();
+</script>
+</body>
+</html>
